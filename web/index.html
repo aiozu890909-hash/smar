@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SmartSchool Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f8f9ff;--ink:#0b1c30;--mut:#45464d;--line:#e2e8f0;--navy:#131b2e;--blue:#0051d5;--card:#fff;--th:#f8fafc;--hov:#f1f5f9;--inp:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1220;--ink:#e5eeff;--mut:#9fb0c8;--line:#26334a;--navy:#070c17;--card:#121b2e;--th:#16213a;--hov:#1a2640;--inp:#0f1830}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1220;--ink:#e5eeff;--mut:#9fb0c8;--line:#26334a;--navy:#070c17;--card:#121b2e;--th:#16213a;--hov:#1a2640;--inp:#0f1830}
+*{box-sizing:border-box}body{margin:0;font:14px/20px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+aside{position:fixed;inset:0 auto 0 0;width:240px;background:var(--navy);color:#bec6e0;display:flex;flex-direction:column;padding:12px;gap:4px}
+aside h1{font-size:16px;color:#fff;margin:8px 8px 16px}aside h1 small{display:block;font-size:11px;letter-spacing:.04em;color:#7c839b;text-transform:uppercase}
+aside a{padding:10px 12px;border-radius:8px;font-weight:500;cursor:pointer}aside a:hover{background:#3f465c80}aside a.on{background:var(--blue);color:#fff}
+main{margin-left:240px;padding:24px;max-width:1600px}h2{font-size:24px;letter-spacing:-.015em;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 1px 3px #0f172a0d;margin-bottom:16px;overflow-x:auto}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:16px}.grid .card{margin:0}
+.k{font-size:28px;font-weight:700;letter-spacing:-.02em}.l{color:var(--mut);font-size:12px;font-weight:500}
+table{width:100%;border-collapse:collapse}th{background:var(--th);color:#64748b;font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line)}tr:hover td{background:var(--hov)}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:600;text-transform:uppercase;border:1px solid;white-space:nowrap}
+.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}.bad{background:#fef2f2;border-color:#fecaca;color:#991b1b}.vio{background:#f5f3ff;border-color:#ddd6fe;color:#5b21b6}.mut{background:#f1f5f9;border-color:var(--line);color:#475569}
+button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}button:hover{background:var(--hov)}
+button.p{background:#2563eb;border-color:#2563eb;color:#fff}button.p:hover{background:#1d4ed8}button.d{background:#ef4444;border-color:#ef4444;color:#fff}
+input,select{font:inherit;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:var(--inp);color:var(--ink);max-width:100%}input:focus,select:focus{outline:0;border-color:#2563eb;box-shadow:0 0 0 3px #2563eb26}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}.sp{flex:1}
+.r-bad td{background:rgba(220,38,38,.13)}.r-ok td{background:rgba(5,150,105,.11)}.grp td{background:var(--th);font-weight:600;color:var(--mut)}
+.av{display:inline-flex;width:32px;height:32px;border-radius:50%;background:#dce9ff;color:#003ea8;align-items:center;justify-content:center;font-size:11px;font-weight:600;vertical-align:middle;margin-right:8px;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
+dialog{background:var(--card);color:var(--ink);border:1px solid #94a3b8;border-radius:16px;padding:24px;width:min(460px,92vw)}dialog::backdrop{background:#0f172a99}
+dialog label{display:block;margin:10px 0 4px;font-size:12px;font-weight:500;color:var(--mut)}dialog input{width:100%}
+#login{max-width:380px;margin:12vh auto}#login input{width:100%;margin-bottom:10px}#err{color:#dc2626;margin:8px 0}
+@media(max-width:900px){aside{position:static;width:auto;flex-direction:row;overflow:auto}main{margin:0;padding:12px}}
+</style></head><body>
+<div id="app"></div><dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsg=(o,k)=>{try{return o.getItem(k)||''}catch(e){return ''}},lsw=(o,k,v)=>{try{v===null?o.removeItem(k):o.setItem(k,v)}catch(e){}};
+/* BITTA MAKTAB UCHUN: backend (Code.gs web app) manzilini shu yerga bir marta yozing. Bo'sh qolsa sayt mahalliy (brauzer) rejimida ishlaydi. */
+const SCHOOL_API='https://script.google.com/macros/s/AKfycbzNiglP7tihy6IdheVLdU5MnTIkg7aM8qNwwlRQM62Z6W1GoPM-waQf2jxhto6-DWIF/exec';
+let SN=lsg(localStorage,'ssName')||'SmartSchool';
+let API=SCHOOL_API,TOK=lsg(sessionStorage,'ssTok'),ST=[],SM={},timer,PH={},LAST={},STP=Promise.resolve(),CFG=null;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+
+const H11=['Sana','ID','Ism','Familiya','Sinf','Kirish','Chiqish','Kechikish (daq)','Erta ketish (daq)','Holat','Yangilangan'];
+let LOCAL=!SCHOOL_API;
+const dbNew=()=>({students:[],att:[],events:[],cfg:{SCHOOL:'',CLOSE_HOUR:'0',START:'08:30',END:'13:00',TZ:'brauzer vaqti',MINGAP:'10'},arch:[]});
+const DB=()=>{try{return JSON.parse(localStorage.getItem('ssdb'))||dbNew()}catch(e){return dbNew()}};
+const hms=d=>d.toTimeString().slice(0,8),mn=t=>{const p=String(t).split(':');return +p[0]*60+ +p[1]};
+const comp=(c,i,o)=>{const s=mn(c.START),e=mn(c.END);let late=0,early=0,st="O'z vaqtida";if(i){late=Math.max(0,mn(i)-s);if(late)st='Kechikdi'}if(o){early=Math.max(0,e-mn(o));if(early)st=late?'Kechikdi + Erta ketdi':'Erta ketdi'}return{late,early,st}};
+const nowS=()=>ymd(new Date())+' '+hms(new Date()),fnd=(db,id)=>db.students.find(s=>s.id===String(id));
+const pubS=s=>({id:s.id,ism:s.ism,familiya:s.familiya,sinf:s.sinf,extra:s.extra,active:s.active,photoId:s.photo?s.id:''});
+const evv=(db,e)=>{const s=fnd(db,e.studentId)||{};return{ts:e.ts,time:hms(new Date(e.ts)),id:e.studentId,ism:s.ism||'',familiya:s.familiya||'',sinf:s.sinf||'',type:e.type,note:e.note}};
+const MUT=['addStudent','updateStudent','deactivate','logEvent','editAttendance','closeDay','setSettings'];
+function closeD(db,day){db.students.filter(s=>s.active&&!db.att.some(r=>r[0]===day&&r[1]===s.id)).forEach(s=>db.att.push([day,s.id,s.ism,s.familiya,s.sinf,'','','','','Kelmadi',nowS()]));
+  const rows=db.att.filter(r=>r[0]===day),csv='\ufeff'+[H11].concat(rows).map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),name='davomat-'+day+'.csv';
+  db.arch=db.arch.filter(a=>a.name!==name).concat({name,date:nowS(),csv});return{rows:rows.length}}
+function autoClose(db){const t=ymd(new Date());let ch=false;[...new Set(db.att.map(r=>r[0]))].filter(d=>d<t&&!db.arch.some(a=>a.name==='davomat-'+d+'.csv')).forEach(d=>{closeD(db,d);ch=true});return ch}
+const LA={
+ listStudents:(d,db)=>({students:db.students.map(pubS)}),
+ photo:(d,db)=>({data:(fnd(db,d.photoId)||{}).photo||''}),
+ addStudent:(d,db)=>{const id=String(d.id||'').trim();if(!id||!d.ism||!d.familiya||!d.sinf)throw new Error("Majburiy maydonlar to'ldirilmagan");if(fnd(db,id))throw new Error('Bu ID allaqachon mavjud');if(!d.photo)throw new Error('Yuz rasmi kerak');db.students.push({id,ism:d.ism.trim(),familiya:d.familiya.trim(),sinf:d.sinf.trim(),extra:d.extra||'',active:true,photo:d.photo})},
+ updateStudent:(d,db)=>{const s=fnd(db,d.id);if(!s)throw new Error('Topilmadi');Object.assign(s,{ism:d.ism||s.ism,familiya:d.familiya||s.familiya,sinf:d.sinf||s.sinf,extra:d.extra??s.extra});if(d.photo)s.photo=d.photo},
+ deactivate:(d,db)=>{const s=fnd(db,d.id);if(!s)throw new Error('Topilmadi');s.active=false},
+ today:(d,db)=>{const day=ymd(new Date()),rows=db.att.filter(r=>r[0]===day),total=db.students.filter(s=>s.active).length,pr=rows.filter(r=>r[5]).length;
+  return{day,total,present:pr,late:rows.filter(r=>+r[7]>0).length,early:rows.filter(r=>+r[8]>0).length,notYet:Math.max(0,total-pr),recent:db.events.filter(e=>e.type==='IN'||e.type==='OUT').slice(-30).reverse().map(e=>evv(db,e)),unk:db.events.filter(e=>(e.type==='UNKNOWN'||e.type==='REVIEW')&&ymd(new Date(e.ts))===day).length,hb:{online:false},local:true,drive:true,hours:db.cfg.START+' - '+db.cfg.END}},
+ history:(d,db)=>({head:H11,rows:db.att.filter(r=>(!d.from||r[0]>=d.from)&&(!d.to||r[0]<=d.to)&&(!d.sinf||r[4]===d.sinf)).slice().reverse()}),
+ editAttendance:(d,db)=>{const s=fnd(db,d.id);if(!s)throw new Error("O'quvchi topilmadi");const t1=d.in||'',t2=d.out||'',c=t1?comp(db.cfg,t1,t2||null):{late:'',early:'',st:'Kelmadi'},row=[d.day,s.id,s.ism,s.familiya,s.sinf,t1,t2,c.late,t2?c.early:'',c.st,nowS()],i=db.att.findIndex(r=>r[0]===d.day&&r[1]===s.id);i<0?db.att.push(row):db.att[i]=row},
+ logEvent:(d,db)=>{if(db.events.some(e=>e.eventId===d.eventId))return{dup:true};const dt=new Date(d.ts),day=ymd(dt),t=hms(dt),s=fnd(db,d.studentId);let type='UNKNOWN',note='';
+  if(s&&s.active){const r=db.att.find(x=>x[0]===day&&x[1]===s.id);
+   if(!r){const c=comp(db.cfg,t);db.att.push([day,s.id,s.ism,s.familiya,s.sinf,t,'',c.late,'',c.st,nowS()]);type='IN'}
+   else if(r[5]&&!r[6]){if(mn(t)-mn(r[5])<+db.cfg.MINGAP){type='IGNORED';note='juda yaqin takror'}else{const c=comp(db.cfg,r[5],t);r[6]=t;r[7]=c.late;r[8]=c.early;r[9]=c.st;r[10]=nowS();type='OUT'}}
+   else{type='REVIEW';note='kunning 3+ aniqlashi — admin tekshiradi'}}
+  db.events.push({eventId:d.eventId,ts:d.ts,studentId:d.studentId||'',type,note:(note+' [sinov]').trim()});return{type,time:t}},
+ review:(d,db)=>({events:db.events.filter(e=>['REVIEW','UNKNOWN','IGNORED'].includes(e.type)).slice(-100).reverse().map(e=>{const s=fnd(db,e.studentId)||{};return{ts:ymd(new Date(e.ts))+' '+hms(new Date(e.ts)),id:e.studentId,name:(s.ism||'')+' '+(s.familiya||''),sinf:s.sinf||'',type:e.type,note:e.note}})}),
+ closeDay:(d,db)=>closeD(db,d.day),
+ archive:(d,db)=>({files:db.arch.slice().sort((a,b)=>b.name.localeCompare(a.name)).map(a=>({name:a.name,date:a.date,url:URL.createObjectURL(new Blob([a.csv],{type:'text/csv'}))}))}),
+ getSettings:(d,db)=>db.cfg,
+ setSettings:(d,db)=>{['SCHOOL','START','END','TZ','MINGAP','CLOSE_HOUR'].forEach(k=>{if(d[k]!=null&&d[k]!=='')db.cfg[k]=String(d[k])})}
+};
+async function localApi(a,d){const f=LA[a];if(!f)throw new Error("Noma'lum amal");const db=DB(),ch=autoClose(db),r=f(d,db)||{};
+ if(MUT.includes(a)||ch){if(db.events.length>3000)db.events.splice(0,db.events.length-3000);try{localStorage.setItem('ssdb',JSON.stringify(db))}catch(e){throw new Error("Brauzer xotirasi to'ldi yoki ruxsat yo'q")}}return{ok:true,...r}}
+async function sim(){const act=ST.filter(s=>s.active);view(`<h2>Sinov: kamera o'rniga</h2><div class="card"><p class="l">Haqiqiy kamera Python dasturi orqali ishlaydi. Bu yerda tanilish hodisasini qo'lda yuborib, kirish / chiqish / kechikish qoidalarini tekshirasiz (hodisa izohida [sinov] belgisi qoladi).</p>
+ <div class="bar"><select id="m1">${act.map(s=>`<option value="${esc(s.id)}">${esc(s.ism+' '+s.familiya+' ('+s.sinf+')')}</option>`).join('')||'<option value="">Avval o\'quvchi qo\'shing</option>'}</select><input type="time" step="1" id="m2" value="${hms(new Date())}"><button class="p" onclick="msim()">Tanildi</button><button onclick="msim(1)">Noma'lum yuz</button></div><div id="mr"></div></div>`)}
+async function msim(u){const id=u?'':$('#m1').value;if(!u&&!id)return;const ts=new Date(ymd(new Date())+'T'+($('#m2').value||'00:00:00').padEnd(8,':00')).getTime();
+ const r=await api('logEvent',{eventId:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),studentId:id,ts});$('#mr').innerHTML=`<span class="chip ${(TL[r.type]||[0,'mut'])[1]}">${(TL[r.type]||[r.type||'Takror'])[0]} ${r.time||''}</span>`}
+const MC={},CT={listStudents:60000,getSettings:60000,archive:30000},MUTA=['addStudent','updateStudent','deactivate','setSettings','closeDay','editAttendance'];
+async function api(a,d={}){const mut=MUTA.includes(a);if(!mut&&CT[a]&&MC[a]&&Date.now()-MC[a].t<CT[a])return MC[a].v;   // tez-tez o'zgarmaydigan ma'lumot keshlanadi
+ const v=await api0(a,d);if(mut){for(const k in MC)delete MC[k]}else if(CT[a])MC[a]={t:Date.now(),v};return v}
+async function api0(a,d={}){if(LOCAL)return localApi(a,d);let j;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:a,token:TOK,...d})});const t=await r.text();try{j=JSON.parse(t)}catch(e){throw new Error("Backend JSON qaytarmadi: Apps Script'da Deploy > Web app > Who has access = Anyone bo'lsin va New version qiling")}}catch(e){throw new Error(e.message==='Failed to fetch'?"Backend bilan aloqa yo'q (internetni yoki havolani tekshiring)":e.message)}
+ if(!j.ok){if(j.error==='AUTH'){lsw(sessionStorage,'ssTok',null);TOK='';start();const x=$('#err');if(x)x.textContent='Sessiya tugadi, qayta kiring';}throw new Error(j.error)}return j}
+const chipOf=h=>/Kelmadi/.test(h)?'bad':/Erta/.test(h)?'vio':/Kechik/.test(h)?'warn':h?'ok':'mut';
+const TL={IN:['Kirdi','ok'],OUT:['Chiqdi','vio'],UNKNOWN:["Noma'lum",'bad'],REVIEW:['Tekshirish','warn'],IGNORED:['Takror','mut']};
+const ini=(a,b)=>((a||'?')[0]+((b||'')[0]||'')).toUpperCase();
+const av=(id,a,b)=>`<span class="av" data-av="${esc(id)}">${esc(ini(a,b))}</span>`;
+let IO;
+const TH=(()=>{try{return JSON.parse(localStorage.getItem('ssTh')||'{}')}catch(e){return {}}})();
+const saveTh=()=>{try{localStorage.setItem('ssTh',JSON.stringify(TH))}catch(e){Object.keys(TH).slice(0,Math.ceil(Object.keys(TH).length/2)).forEach(x=>delete TH[x]);try{localStorage.setItem('ssTh',JSON.stringify(TH))}catch(e2){}}};
+let PQ=0;const PW=[];
+const thumb=u=>new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=64;const k=Math.max(64/i.width,64/i.height),w=i.width*k,hh=i.height*k;c.getContext('2d').drawImage(i,(64-w)/2,(64-hh)/2,w,hh);r(c.toDataURL('image/jpeg',.7))};i.onerror=()=>r(u);i.src=u});
+function getPhoto(pid){if(!LOCAL&&TH[pid])return Promise.resolve(TH[pid]);   // bir marta yuklanadi, keyin brauzer xotirasidan darhol
+ if(!PH[pid])PH[pid]=(async()=>{while(PQ>=3)await new Promise(r=>PW.push(r));PQ++;try{const r=await api('photo',{photoId:pid}),t=await thumb('data:image/jpeg;base64,'+r.data);if(!LOCAL){TH[pid]=t;saveTh()}return t}finally{PQ--;const n=PW.shift();if(n)n()}})().catch(e=>{delete PH[pid];throw e});return PH[pid]}
+function loadAv(){if(IO)IO.disconnect();IO=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting)return;IO.unobserve(e.target);const el=e.target;await STP;const s=SM[el.dataset.av];if(!s||!s.photoId)return;
+ try{el.innerHTML=`<img src="${await getPhoto(s.photoId)}">`}catch(x){}}),{rootMargin:'100px'});document.querySelectorAll('[data-av]').forEach(el=>IO.observe(el))}
+const view=h=>{$('#view').innerHTML=h;loadAv()};
+const NAV=[['dash','Boshqaruv'],['live','Jonli davomat'],['kk','Keldi-ketti'],['stu',"O'quvchilar"],['hist','Davomat tarixi'],['dl','Yuklab olish'],['rev','Tekshiruv'],['arch','Arxiv'],['set','Sozlamalar']];
+
+function start(){clearInterval(timer);if(!TOK&&!LOCAL){$('#app').innerHTML=`<div id="login" class="card"><h2>${esc(SN)}</h2>
+ <input id="u2" placeholder="Login"><input id="u3" type="password" placeholder="Parol" onkeydown="if(event.key==='Enter')doLogin()">
+ <div id="err"></div><button class="p" onclick="doLogin()" style="width:100%">Kirish</button><button onclick="diag()" style="width:100%;margin-top:8px">Ulanishni tekshirish</button></div>`;return}
+ $('#app').innerHTML=`<aside><h1>${esc(SN)}<small>Face ID davomat</small></h1>${NAV.concat(LOCAL?[['sim','Sinov']]:[]).map(n=>`<a data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('')}</aside><main id="view"></main>`;
+ STP=Promise.all([api('listStudents'),api('getSettings')]).then(([r,c])=>{if(c.SCHOOL){SN=c.SCHOOL;lsw(localStorage,'ssName',SN)}document.title=SN+' — davomat';const h1=$('aside h1');if(h1)h1.firstChild.textContent=SN;ST=r.students;CFG=c;SM=Object.fromEntries(ST.map(s=>[s.id,s]))}).catch(e=>alert(e.message));
+ go(location.hash.slice(1)||'dash')}
+async function diag(){const e=$('#err'),out=[];e.textContent='Tekshirilmoqda...';
+ try{const r=await fetch(API),t=await r.text();out.push('1) Havola javobi: '+t.slice(0,90))}catch(x){out.push("1) Havolaga ulanib bo'lmadi: "+x.message)}
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'login',user:'__sinov__',pass:'x'})}),t=await r.text();out.push("2) Kirish so'rovi javobi: "+t.slice(0,120))}catch(x){out.push("2) So'rov yuborilmadi: "+x.message)}
+ e.innerHTML=out.map(esc).join('<br>')}
+async function doLogin(){$('#err').textContent='Tekshirilmoqda...';try{const r=await api('login',{user:$('#u2').value,pass:$('#u3').value});TOK=r.token;lsw(sessionStorage,'ssTok',TOK);start()}catch(e){$('#err').textContent=e.message}}
+function go(p){clearInterval(timer);location.hash=p;document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
+ if($('#view')&&!(LAST.t&&(p==='dash'||p==='live')))$('#view').innerHTML='<div class="card">Yuklanmoqda…</div>';
+ (async()=>{if(['stu','hist','sim','kk','dl'].includes(p))await STP;return ({dash,live:dash,stu,hist,rev,arch,set,sim,kk,dl})[p]?.(p)})().catch(e=>view(`<div class="card">${esc(e.message)}</div>`))}
+
+const evRows=l=>l.map(e=>{const t=TL[e.type]||[e.type,'mut'];return `<tr><td>${av(e.id,e.ism,e.familiya)}${esc((e.ism+' '+e.familiya).trim())||'<i>Noma\'lum shaxs</i>'}</td><td>${esc(e.sinf)}</td><td>${e.time}</td><td><span class="chip ${t[1]}">${t[0]}</span> ${esc(e.note)}</td></tr>`}).join('');
+async function dash(p){const live=p==='live',paint=t=>{
+ view(`<h2>${live?'Jonli davomat':'Boshqaruv paneli'} <small style="font-size:13px;color:#64748b">${t.day} · dars ${t.hours} · yangi kun 00:00 da</small></h2>
+ <div class="bar">${t.unk?`<a class="chip warn" style="cursor:pointer" onclick="go('rev')">Tekshirish kerak: ${t.unk}</a>`:''}<span class="chip ${t.hb.online?'ok':'bad'}">Kamera: ${t.hb.online?'online · '+t.hb.fps+' FPS':'offline'}</span>${t.local?'<span class="chip warn">Mahalliy rejim (brauzer xotirasi)</span>':`<span class="chip ok">Sheets ulangan</span><span class="chip ${t.drive?'ok':'bad'}">Drive ${t.drive?'tayyor':'xato'}</span>`}</div>
+ ${live?'':`<div class="grid"><div class="card"><div class="l">Jami o'quvchilar</div><div class="k">${t.total}</div></div><div class="card"><div class="l">Bugun kelganlar</div><div class="k">${t.present}</div></div>
+ <div class="card"><div class="l">Kechikkanlar</div><div class="k">${t.late}</div></div><div class="card"><div class="l">Erta ketganlar</div><div class="k">${t.early}</div></div>
+ <div class="card"><div class="l">Hali kelmagan</div><div class="k">${t.notYet}</div></div></div>`}
+ <div class="card"><b>Oxirgi aniqlanganlar</b><table><tr><th>O'quvchi</th><th>Sinf</th><th>Vaqt</th><th>Holat</th></tr>${evRows(t.recent)||'<tr><td colspan=4>Hozircha hodisa yo\'q</td></tr>'}</table></div>`)};
+ const draw=async()=>{const t=await api('today');LAST.t=t;paint(t)};
+ if(LAST.t)paint(LAST.t);
+ await draw();timer=setInterval(()=>{if(!document.hidden)draw().catch(()=>{})},p==='live'?6000:12000)}
+
+async function stu(){const rend=(q='',c='')=>{const cl=[...new Set(ST.map(s=>s.sinf))].sort();
+ view(`<h2>O'quvchilar</h2><div class="bar"><input id="q" placeholder="Qidirish..." value="${esc(q)}" oninput="stu.r(this.value,$('#c').value)"><select id="c" onchange="stu.r($('#q').value,this.value)"><option value="">Barcha sinflar</option>${cl.map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('')}</select><span class="sp"></span><button class="p" onclick="sform()">+ O'quvchi qo'shish</button></div>
+ <div class="card"><table><tr><th>O'quvchi</th><th>ID</th><th>Sinf</th><th>Holat</th><th></th></tr>${ST.filter(s=>(!c||s.sinf===c)&&(s.ism+s.familiya+s.id).toLowerCase().includes(q.toLowerCase())).map(s=>`<tr><td>${av(s.id,s.ism,s.familiya)}${esc(s.ism+' '+s.familiya)}</td><td>${esc(s.id)}</td><td>${esc(s.sinf)}</td><td><span class="chip ${s.active?'ok':'mut'}">${s.active?'Faol':'Chiqarilgan'}</span></td>
+ <td><button onclick="sform('${esc(s.id)}')">Tahrirlash</button> ${s.active?`<button class="d" onclick="deact('${esc(s.id)}')">Chiqarish</button>`:''}</td></tr>`).join('')}</table></div>`);const e=$('#q');if(q){e.focus();e.setSelectionRange(q.length,q.length)}};
+ stu.r=rend;rend()}
+function resize(f){return new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,(LOCAL?256:640)/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',LOCAL?.7:.85).split(',')[1])};i.src=URL.createObjectURL(f)})}
+function sform(id){const s=SM[id]||{};$('#dlg').innerHTML=`<h3>${id?'Tahrirlash':"O'quvchi qo'shish"}</h3><label>Ism</label><input id="f1" value="${esc(s.ism)}"><label>Familiya</label><input id="f2" value="${esc(s.familiya)}">
+ <label>Yagona ID</label><input id="f3" value="${esc(s.id)}" ${id?'readonly':''}><label>Sinf</label><input id="f4" value="${esc(s.sinf)}"><label>Qo'shimcha</label><input id="f5" value="${esc(s.extra)}">
+ <label>Yuz rasmi (bitta, aniq, old tomondan) ${id?'— o\'zgartirish uchun':''}</label><input id="f6" type="file" accept="image/*"><div id="err"></div>
+ <div class="bar" style="margin:14px 0 0"><span class="sp"></span><button onclick="$('#dlg').close()">Bekor</button><button class="p" id="sv" onclick="ssave(${id?1:0})">Saqlash</button></div>`;$('#dlg').showModal()}
+async function ssave(edit){const b=$('#sv');b.disabled=true;try{const f=$('#f6').files[0],d={id:$('#f3').value,ism:$('#f1').value,familiya:$('#f2').value,sinf:$('#f4').value,extra:$('#f5').value};
+ if(f)d.photo=await resize(f);await api(edit?'updateStudent':'addStudent',d);ST=(await api('listStudents')).students;SM=Object.fromEntries(ST.map(s=>[s.id,s]));PH={};$('#dlg').close();stu()}catch(e){$('#err').textContent=e.message;b.disabled=false}}
+async function deact(id){if(!confirm("O'quvchi faol ro'yxatdan chiqarilsinmi? Tarixiy davomat saqlanadi."))return;await api('deactivate',{id});ST=(await api('listStudents')).students;SM=Object.fromEntries(ST.map(s=>[s.id,s]));stu()}
+
+async function hist(){const t=ymd(new Date()),cl=[...new Set(ST.map(s=>s.sinf))].sort();
+ view(`<h2>Davomat tarixi</h2><div class="bar"><input type="date" id="h1" value="${t}"><input type="date" id="h2" value="${t}"><select id="h3"><option value="">Barcha sinflar</option>${cl.map(x=>`<option>${esc(x)}</option>`).join('')}</select>
+ <input id="h4" placeholder="O'quvchi..." oninput="hshow()"><select id="h5" onchange="hshow()"><option value="">Barcha holatlar</option><option>O'z vaqtida</option><option>Kechik</option><option>Erta</option><option>Kelmadi</option></select>
+ <select id="h6" onchange="hshow()"><option value="">Tartib: oddiy</option><option value="in">Kelganlar: erta → kech</option><option value="out">Ketganlar: oxirgi → erta</option></select>
+ <button onclick="rng(-1)">Kecha</button><button onclick="rng(0)">Bugun</button><button onclick="rng(6)">Hafta</button><button onclick="rng(29)">Oy</button><button class="p" onclick="hload()">Qidirish</button><button onclick="xl()">Excel (.xlsx)</button></div><div id="hr"></div>`);hload()}
+function rng(n){const d=new Date();if(n<0){d.setDate(d.getDate()-1);$('#h1').value=$('#h2').value=ymd(d);return hload()}$('#h2').value=ymd(d);d.setDate(d.getDate()-n);$('#h1').value=ymd(d);hload()}
+let HB=[],HR=[];
+const byT=(k,desc)=>(a,b)=>a.Sana.localeCompare(b.Sana)||(desc?b[k].localeCompare(a[k]):a[k].localeCompare(b[k]));
+async function hload(){const db=Math.round((new Date(ymd(new Date()))-new Date($('#h1').value))/864e5),last=db>45?0:(db+3)*700;   // yaqin kunlar uchun jadvalning faqat oxirgi qismi o'qiladi
+ const r=await api('history',{from:$('#h1').value,to:$('#h2').value,sinf:$('#h3').value,last});
+ HB=r.rows.map(v=>Object.fromEntries(r.head.map((h,i)=>[h,v[i]])));hshow()}
+function hshow(){const q=$('#h4').value.toLowerCase(),s=$('#h5').value,m=$('#h6').value;
+ HR=HB.filter(x=>(!q||(x.Ism+x.Familiya+x.ID).toLowerCase().includes(q))&&(!s||x.Holat.includes(s)));
+ if(m==='in')HR=HR.filter(x=>x.Kirish).sort(byT('Kirish'));if(m==='out')HR=HR.filter(x=>x.Chiqish).sort(byT('Chiqish',1));
+ const g={};HR.forEach(x=>{const o=g[x.Sinf]??={n:0,l:0,e:0,k:0};o.n++;if(+x['Kechikish (daq)']>0)o.l++;if(+x['Erta ketish (daq)']>0)o.e++;if(x.Holat==='Kelmadi')o.k++});
+ $('#hr').innerHTML=`<div class="card"><b>Sinflar kesimi</b><table><tr><th>Sinf</th><th>Yozuvlar</th><th>Kechikkan</th><th>Erta ketgan</th><th>Kelmagan</th></tr>${Object.entries(g).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n}</td><td>${o.l}</td><td>${o.e}</td><td>${o.k}</td></tr>`).join('')}</table></div>
+ <div class="card"><table><tr><th>Sana</th><th>O'quvchi</th><th>Sinf</th><th>Kirish</th><th>Chiqish</th><th>Kech. daq</th><th>Erta daq</th><th>Holat</th><th></th></tr>${HR.slice(0,500).map(x=>`<tr class="r-${calc({in:x.Kirish||'',out:x.Chiqish||'',date:x.Sana},ymd(new Date())).c}"><td>${x.Sana}</td><td>${esc(x.Ism+' '+x.Familiya)}</td><td>${esc(x.Sinf)}</td><td>${x.Kirish||'—'}</td><td>${x.Chiqish||'—'}</td><td>${x['Kechikish (daq)']}</td><td>${x['Erta ketish (daq)']}</td><td><span class="chip ${chipOf(x.Holat)}">${esc(x.Holat)}</span></td><td><button onclick="fix('${x.Sana}','${esc(x.ID)}','${x.Kirish}','${x.Chiqish}')">Tuzatish</button></td></tr>`).join('')}</table>${HR.length>500?"<p>Ko'rsatilgan: 500 ta. To'liq ro'yxat Excelda.</p>":''}</div>`}
+/*XL-BEGIN*/
+const nat=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}),mnT=t=>{const p=String(t).split(':');return +p[0]*60+ +p[1]};
+function calc(e,today){const S=mnT((CFG&&CFG.START)||'08:30'),E=mnT((CFG&&CFG.END)||'13:00'),
+ late=e.in?Math.max(0,mnT(e.in)-S):0,ahead=e.in?Math.max(0,S-mnT(e.in)):0,early=e.out?Math.max(0,E-mnT(e.out)):0,over=e.out?Math.max(0,mnT(e.out)-E):0;let st,c;
+ if(!e.in){if(e.date<today){st='Kelmadi';c='bad'}else{st='Hali kelmagan';c='none'}}
+ else{const p=[late?`Kechikdi ${late} daq`:ahead?`${ahead} daq erta keldi`:"O'z vaqtida"];
+  if(e.out)p.push(early?`${early} daq erta ketdi`:over?`${over} daq kech ketdi`:'Vaqtida ketdi');else p.push(e.date<today?'chiqish yozilmagan':'maktabda');
+  st=p.join(' · ');c=(late||early)?'bad':'ok'}
+ return{late,ahead,early,over,st,c}}
+function entriesFor(rows,students,date){const today=ymd(new Date()),E=[],have={};   // date berilsa: shu kunning to'liq ro'yxati (kelmaganlar bilan)
+ rows.forEach(x=>{have[x.Sana+'|'+x.ID]=1;E.push({date:x.Sana,id:x.ID,ism:x.Ism,fam:x.Familiya,sinf:x.Sinf,in:x.Kirish||'',out:x.Chiqish||''})});
+ if(date)students.filter(s=>s.active&&!have[date+'|'+s.id]).forEach(s=>E.push({date,id:s.id,ism:s.ism,fam:s.familiya,sinf:s.sinf,in:'',out:''}));
+ E.forEach(e=>Object.assign(e,calc(e,today)));return E}
+const byClass=(a,b)=>a.date.localeCompare(b.date)||nat(a.sinf,b.sinf)||(a.in?0:1)-(b.in?0:1)||a.in.localeCompare(b.in)||a.fam.localeCompare(b.fam),
+ exRow=e=>({Sinf:e.sinf,Sana:e.date,ID:e.id,Ism:e.ism,Familiya:e.fam,Kirish:e.in,'Kechikish (daq)':e.in?e.late:'','Erta kelish (daq)':e.in?e.ahead:'',Chiqish:e.out,'Erta ketish (daq)':e.out?e.early:'','Kech ketish (daq)':e.out?e.over:'',Holat:e.st,_c:e.c}),
+ SH={fill:{fgColor:{rgb:'131B2E'}},font:{bold:true,color:{rgb:'FFFFFF'}},alignment:{horizontal:'center'}},
+ SR={fill:{fgColor:{rgb:'FFC7CE'}},font:{color:{rgb:'9C0006'}}},SG={fill:{fgColor:{rgb:'C6EFCE'}},font:{color:{rgb:'006100'}}};
+function mkSheet(rows){if(!rows.length)return XLSX.utils.aoa_to_sheet([["Ma'lumot yo'q"]]);
+ const keys=Object.keys(rows[0]).filter(k=>k[0]!=='_'),ws=XLSX.utils.aoa_to_sheet([keys,...rows.map(r=>keys.map(k=>r[k]??''))]),
+ cell=(r,c)=>{const a=XLSX.utils.encode_cell({r,c});return ws[a]||(ws[a]={t:'s',v:''})};
+ keys.forEach((k,c)=>{cell(0,c).s=SH});
+ rows.forEach((r,i)=>{const s=r._c==='bad'?SR:r._c==='ok'?SG:null;if(s)keys.forEach((k,c)=>{cell(i+1,c).s=s})});
+ ws['!cols']=keys.map(k=>({wch:k==='№'?5:k==='Holat'?34:Math.max(11,k.length+2)}));ws['!autofilter']={ref:ws['!ref']};return ws}
+function exportXlsx(E,fname,perClass){if(!E.length)return alert("Ma'lumot yo'q");
+ const wb=XLSX.utils.book_new(),add=(n,rows)=>XLSX.utils.book_append_sheet(wb,mkSheet(rows),String(n).replace(/[\\\/?*\[\]:]/g,' ').slice(0,31)),main=E.slice().sort(byClass);
+ add('Keldi-ketti',main.map(exRow));
+ add('Kelganlar',E.filter(e=>e.in).sort((a,b)=>a.date.localeCompare(b.date)||a.in.localeCompare(b.in)).map((e,i)=>({'№':i+1,Sana:e.date,Sinf:e.sinf,ID:e.id,Ism:e.ism,Familiya:e.fam,Kirish:e.in,'Kechikish (daq)':e.late,'Erta kelish (daq)':e.ahead,Holat:e.st,_c:e.c})));
+ add('Ketganlar',E.filter(e=>e.out).sort((a,b)=>a.date.localeCompare(b.date)||b.out.localeCompare(a.out)).map((e,i)=>({'№':i+1,Sana:e.date,Sinf:e.sinf,ID:e.id,Ism:e.ism,Familiya:e.fam,Chiqish:e.out,'Erta ketish (daq)':e.early,'Kech ketish (daq)':e.over,Holat:e.st,_c:e.c})));
+ add('Kelmaganlar',E.filter(e=>!e.in).sort(byClass).map((e,i)=>({'№':i+1,Sana:e.date,Sinf:e.sinf,ID:e.id,Ism:e.ism,Familiya:e.fam,Holat:e.st,_c:e.c})));
+ if(perClass)[...new Set(E.map(e=>e.sinf))].sort(nat).slice(0,40).forEach(c=>add('Sinf '+c,main.filter(e=>e.sinf===c).map(exRow)));
+ add('Izoh',[{Rang:'Qizil',"Ma'nosi":"Kechikib kelgan, erta ketgan yoki kelmagan",_c:'bad'},{Rang:'Yashil',"Ma'nosi":"Hammasi joyida (vaqtida kelgan, vaqtida yoki kech ketgan)",_c:'ok'},{Rang:'Rangsiz',"Ma'nosi":"Hali kelmagan (kun davom etmoqda)"}]);
+ XLSX.writeFile(wb,fname)}
+/*XL-END*/
+function xl(){const c=$('#h3').value;exportXlsx(entriesFor(HB,ST.filter(s=>!c||s.sinf===c),$('#h1').value===$('#h2').value?$('#h1').value:null),`davomat_${$('#h1').value}_${$('#h2').value}${c?'_'+c:''}.xlsx`,!c)}
+let KR=[];
+async function kk(){const cl=[...new Set(ST.filter(s=>s.active).map(s=>s.sinf))].sort(nat);
+ view(`<h2>Keldi-ketti</h2><div class="bar"><input type="date" id="k1" value="${ymd(new Date())}" onchange="kload()"><button onclick="$('#k1').value=ymd(new Date());kload()">Bugun</button><button onclick="kyest()">Kecha</button>
+ <select id="k2" onchange="kshow()"><option value="">Barcha sinflar</option>${cl.map(x=>`<option>${esc(x)}</option>`).join('')}</select>
+ <select id="k3" onchange="kshow()"><option value="in">Tartib: kelish vaqti</option><option value="name">Tartib: familiya</option><option value="out">Tartib: ketish vaqti</option></select>
+ <input id="k4" placeholder="O'quvchi..." oninput="kshow()"><span class="sp"></span><button class="p" onclick="kxl()">Excel (.xlsx)</button></div>
+ <div class="bar"><span class="chip bad">Qizil: kech kelgan / erta ketgan / kelmagan</span><span class="chip ok">Yashil: erta yoki vaqtida kelib, vaqtida yoki kech ketgan</span><span class="chip mut">Kulrang: hali kelmagan</span></div><div id="kr"><div class="card">Yuklanmoqda…</div></div>`);
+ await kload();timer=setInterval(()=>{if(!document.hidden&&$('#k1')&&$('#k1').value===ymd(new Date()))kload().catch(()=>{})},15000)}
+function kyest(){const d=new Date();d.setDate(d.getDate()-1);$('#k1').value=ymd(d);kload()}
+async function kload(){const d=$('#k1').value;if(!d)return;const db=Math.round((new Date(ymd(new Date()))-new Date(d))/864e5),last=db>45?0:(Math.max(db,0)+3)*700,
+ r=await api('history',{from:d,to:d,sinf:'',last}),rows=r.rows.map(v=>Object.fromEntries(r.head.map((h,i)=>[h,v[i]])));KR=entriesFor(rows,ST,d);kshow()}
+function kshow(){const c=$('#k2').value,q=$('#k4').value.toLowerCase(),so=$('#k3').value,L=KR.filter(e=>(!c||e.sinf===c)&&(!q||(e.ism+e.fam+e.id).toLowerCase().includes(q))),
+ cmp={in:(a,b)=>(a.in?0:1)-(b.in?0:1)||a.in.localeCompare(b.in)||a.fam.localeCompare(b.fam),name:(a,b)=>a.fam.localeCompare(b.fam)||a.ism.localeCompare(b.ism),out:(a,b)=>(a.out?0:1)-(b.out?0:1)||b.out.localeCompare(a.out)||a.fam.localeCompare(b.fam)}[so],g={};
+ L.forEach(e=>(g[e.sinf]??=[]).push(e));const bad=L.filter(e=>e.c==='bad').length,ok=L.filter(e=>e.c==='ok').length;
+ $('#kr').innerHTML=`<div class="grid"><div class="card"><div class="l">Jami</div><div class="k">${L.length}</div></div><div class="card"><div class="l">Joyida (yashil)</div><div class="k" style="color:#059669">${ok}</div></div><div class="card"><div class="l">Qoidabuzar (qizil)</div><div class="k" style="color:#dc2626">${bad}</div></div><div class="card"><div class="l">Hali kelmagan</div><div class="k">${L.length-bad-ok}</div></div></div>
+ <div class="card"><table><tr><th>O'quvchi</th><th>Kirdi</th><th>Kelish farqi</th><th>Chiqdi</th><th>Ketish farqi</th><th>Holat</th></tr>${Object.keys(g).sort(nat).map(k=>{const A=g[k].sort(cmp);return `<tr class="grp"><td colspan=6>${esc(k)} sinf · ${A.length} o'quvchi · kelgan ${A.filter(e=>e.in).length} · qizil ${A.filter(e=>e.c==='bad').length}</td></tr>`+A.map(e=>`<tr class="r-${e.c}"><td>${av(e.id,e.ism,e.fam)}${esc(e.ism+' '+e.fam)}</td><td>${e.in||'—'}</td><td>${e.in?(e.late?e.late+' daq kech':e.ahead?e.ahead+' daq erta':'vaqtida'):'—'}</td><td>${e.out||'—'}</td><td>${e.out?(e.early?e.early+' daq erta':e.over?e.over+' daq kech':'vaqtida'):'—'}</td><td><span class="chip ${e.c==='bad'?'bad':e.c==='ok'?'ok':'mut'}">${esc(e.st)}</span></td></tr>`).join('')}).join('')||"<tr><td colspan=6>Ma'lumot yo'q</td></tr>"}</table></div>`;loadAv()}
+function kxl(){const c=$('#k2').value;exportXlsx(KR.filter(e=>!c||e.sinf===c),`keldi-ketti_${$('#k1').value}${c?'_'+c:''}.xlsx`,!c)}
+async function dl(){const t=ymd(new Date()),cl=[...new Set(ST.map(s=>s.sinf))].sort(nat);
+ view(`<h2>Davomatni yuklab olish</h2><div class="card"><div class="bar"><label>Dan <input type="date" id="d1" value="${t}"></label><label>Gacha <input type="date" id="d2" value="${t}"></label>
+ <button onclick="drng(-1)">Kecha</button><button onclick="drng(0)">Bugun</button><button onclick="drng(6)">Oxirgi 7 kun</button><button onclick="drng(29)">Oxirgi 30 kun</button></div>
+ <div class="bar"><select id="d3"><option value="">Barcha sinflar</option>${cl.map(x=>`<option>${esc(x)}</option>`).join('')}</select><label><input type="checkbox" id="d4" checked> Har bir sinf alohida varaqda</label><button class="p" id="d5" onclick="dgo()">Excel (.xlsx) yuklab olish</button></div>
+ <p class="l">Fayl varaqlari: <b>Keldi-ketti</b> (sinflar bo'yicha), <b>Kelganlar</b> (eng erta → eng kech), <b>Ketganlar</b> (eng oxirgi → eng erta), <b>Kelmaganlar</b> va har bir sinf varag'i. Qizil: kechikkan, erta ketgan yoki kelmagan; yashil: hammasi joyida. Bir kun tanlansa kelmaganlar ham ro'yxatga qo'shiladi.</p></div>`)}
+function drng(n){const d=new Date();if(n<0){d.setDate(d.getDate()-1);$('#d1').value=$('#d2').value=ymd(d);return}$('#d2').value=ymd(d);d.setDate(d.getDate()-n);$('#d1').value=ymd(d)}
+async function dgo(){const b=$('#d5');b.disabled=true;b.textContent='Tayyorlanmoqda…';
+ try{const f=$('#d1').value,t=$('#d2').value,c=$('#d3').value;if(!f||!t||f>t)throw new Error("Sanalarni to'g'ri tanlang");
+  const db=Math.round((new Date(ymd(new Date()))-new Date(f))/864e5),last=db>45?0:(db+3)*700,r=await api('history',{from:f,to:t,sinf:c,last}),
+  rows=r.rows.map(v=>Object.fromEntries(r.head.map((h,i)=>[h,v[i]])));
+  exportXlsx(entriesFor(rows,ST.filter(s=>!c||s.sinf===c),f===t?f:null),`davomat_${f}${f===t?'':'_'+t}${c?'_'+c:''}.xlsx`,$('#d4').checked&&!c)}
+ catch(e){alert(e.message)}finally{b.disabled=false;b.textContent='Excel (.xlsx) yuklab olish'}}
+async function fix(day,id,i,o){const a=prompt('Kirish vaqti (HH:MM:SS, bo\'sh = kelmagan):',i);if(a===null)return;const b=a?prompt('Chiqish vaqti (HH:MM:SS, bo\'sh = chiqmagan):',o):'';if(b===null)return;await api('editAttendance',{day,id,in:a,out:b});hload()}
+
+async function rev(){const r=await api('review');view(`<h2>Tekshiruv</h2><div class="card"><p class="l">Noma'lum yuzlar, takroriy va kunning 3+ aniqlashlari avtomatik yozilmaydi — shu yerda ko'rinadi. Kerak bo'lsa "Davomat tarixi"da qo'lda tuzating.</p>
+ <table><tr><th>Vaqt</th><th>O'quvchi</th><th>Sinf</th><th>Turi</th><th>Izoh</th></tr>${r.events.map(e=>`<tr><td>${e.ts}</td><td>${esc(e.name.trim())||'—'}</td><td>${esc(e.sinf)}</td><td><span class="chip ${TL[e.type][1]}">${TL[e.type][0]}</span></td><td>${esc(e.note)}</td></tr>`).join('')||'<tr><td colspan=5>Bo\'sh</td></tr>'}</table></div>`)}
+async function arch(){const [r,c]=await Promise.all([api('archive'),api('getSettings')]);view(`<h2>Arxiv</h2><div class="bar"><input type="date" id="cd" value="${ymd(new Date(Date.now()-864e5))}"><button class="p" onclick="cday()">Kunni yopish va arxivlash</button><span class="l">Qo'lda yopish (kelmaganlar "Kelmadi" deb belgilanadi). Avtomatik: har kuni ${String(c.CLOSE_HOUR||0).padStart(2,'0')}:00 da oldingi kun yopiladi, arxivlanadi va yangi kunga o'tiladi.</span></div>
+ <div class="card"><table><tr><th>Fayl</th><th>Yangilangan</th></tr>${r.files.map(f=>`<tr><td><a href="${esc(f.url)}" target="_blank" ${f.url.startsWith('blob:')?`download="${esc(f.name)}"`:''}>${esc(f.name)}</a></td><td>${f.date}</td></tr>`).join('')||'<tr><td colspan=2>Arxiv bo\'sh</td></tr>'}</table></div>`)}
+async function cday(){if(!confirm($('#cd').value+' kunini yopib arxivlaysizmi?'))return;const r=await api('closeDay',{day:$('#cd').value});alert('Arxivlandi: '+r.rows+' yozuv');arch()}
+async function set(){const s=await api('getSettings');view(`<h2>Sozlamalar</h2><div class="card"><div class="bar"><label>Maktab nomi <input id="s0" value="${esc(s.SCHOOL||'')}"></label><label>Dars boshi <input id="s1" value="${s.START}" size=6></label><label>Dars oxiri <input id="s2" value="${s.END}" size=6></label><label>Vaqt mintaqasi <input id="s3" value="${s.TZ}"></label><label>Chiqish uchun min. oraliq (daq) <input id="s4" value="${s.MINGAP}" size=4></label><label>Kunni yopish soati (0-23) <input id="s5" value="${s.CLOSE_HOUR||0}" size=3></label><button class="p" onclick="sset()">Saqlash</button></div>
+ <p class="l">${LOCAL?"Mahalliy rejim: ma'lumot faqat shu brauzerda saqlanadi (backend manzili SCHOOL_API bo'sh).":"Backend ulangan."}</p>${LOCAL?'':'<button onclick="lsw(sessionStorage,\'ssTok\',null);lsw(localStorage,\'ssLocal\',null);LOCAL=false;TOK=\'\';start()">Chiqish</button>'}</div>`)}
+async function sset(){await api('setSettings',{SCHOOL:$('#s0').value.trim(),START:$('#s1').value,END:$('#s2').value,TZ:$('#s3').value,MINGAP:$('#s4').value,CLOSE_HOUR:$('#s5').value});CFG=await api('getSettings');alert('Saqlandi')}
+let LD=ymd(new Date());setInterval(()=>{const n=ymd(new Date());if(n!==LD){LD=n;if(TOK||LOCAL)go(location.hash.slice(1)||'dash')}},15000);
+start();
+</script></body></html>

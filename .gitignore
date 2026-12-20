@@ -1,0 +1,9 @@
+config.ini
+.env
+service_account.json
+data/
+cache/
+models/
+unknown/
+*.log
+__pycache__/
