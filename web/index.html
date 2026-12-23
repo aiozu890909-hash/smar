@@ -101,7 +101,7 @@ function getPhoto(pid){if(!LOCAL&&TH[pid])return Promise.resolve(TH[pid]);   // 
 function loadAv(){if(IO)IO.disconnect();IO=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting)return;IO.unobserve(e.target);const el=e.target;await STP;const s=SM[el.dataset.av];if(!s||!s.photoId)return;
  try{el.innerHTML=`<img src="${await getPhoto(s.photoId)}">`}catch(x){}}),{rootMargin:'100px'});document.querySelectorAll('[data-av]').forEach(el=>IO.observe(el))}
 const view=h=>{$('#view').innerHTML=h;loadAv()};
-const NAV=[['dash','Boshqaruv'],['live','Jonli davomat'],['kk','Keldi-ketti'],['stu',"O'quvchilar"],['hist','Davomat tarixi'],['dl','Yuklab olish'],['rev','Tekshiruv'],['arch','Arxiv'],['set','Sozlamalar']];
+const NAV=[['dash','Boshqaruv'],['live','Jonli davomat'],['efir','Jonli efir'],['kk','Keldi-ketti'],['stu',"O'quvchilar"],['hist','Davomat tarixi'],['dl','Yuklab olish'],['rev','Tekshiruv'],['arch','Arxiv'],['set','Sozlamalar']];
 
 function start(){clearInterval(timer);if(!TOK&&!LOCAL){$('#app').innerHTML=`<div id="login" class="card"><h2>${esc(SN)}</h2>
  <input id="u2" placeholder="Login"><input id="u3" type="password" placeholder="Parol" onkeydown="if(event.key==='Enter')doLogin()">
@@ -116,7 +116,7 @@ async function diag(){const e=$('#err'),out=[];e.textContent='Tekshirilmoqda...'
 async function doLogin(){$('#err').textContent='Tekshirilmoqda...';try{const r=await api('login',{user:$('#u2').value,pass:$('#u3').value});TOK=r.token;lsw(sessionStorage,'ssTok',TOK);start()}catch(e){$('#err').textContent=e.message}}
 function go(p){clearInterval(timer);location.hash=p;document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
  if($('#view')&&!(LAST.t&&(p==='dash'||p==='live')))$('#view').innerHTML='<div class="card">Yuklanmoqda…</div>';
- (async()=>{if(['stu','hist','sim','kk','dl'].includes(p))await STP;return ({dash,live:dash,stu,hist,rev,arch,set,sim,kk,dl})[p]?.(p)})().catch(e=>view(`<div class="card">${esc(e.message)}</div>`))}
+ (async()=>{if(['stu','hist','sim','kk','dl'].includes(p))await STP;return ({dash,live:dash,efir,stu,hist,rev,arch,set,sim,kk,dl})[p]?.(p)})().catch(e=>view(`<div class="card">${esc(e.message)}</div>`))}
 
 const evRows=l=>l.map(e=>{const t=TL[e.type]||[e.type,'mut'];return `<tr><td>${av(e.id,e.ism,e.familiya)}${esc((e.ism+' '+e.familiya).trim())||'<i>Noma\'lum shaxs</i>'}</td><td>${esc(e.sinf)}</td><td>${e.time}</td><td><span class="chip ${t[1]}">${t[0]}</span> ${esc(e.note)}</td></tr>`}).join('');
 async function dash(p){const live=p==='live',paint=t=>{
@@ -234,6 +234,43 @@ async function cday(){if(!confirm($('#cd').value+' kunini yopib arxivlaysizmi?')
 async function set(){const s=await api('getSettings');view(`<h2>Sozlamalar</h2><div class="card"><div class="bar"><label>Maktab nomi <input id="s0" value="${esc(s.SCHOOL||'')}"></label><label>Dars boshi <input id="s1" value="${s.START}" size=6></label><label>Dars oxiri <input id="s2" value="${s.END}" size=6></label><label>Vaqt mintaqasi <input id="s3" value="${s.TZ}"></label><label>Chiqish uchun min. oraliq (daq) <input id="s4" value="${s.MINGAP}" size=4></label><label>Kunni yopish soati (0-23) <input id="s5" value="${s.CLOSE_HOUR||0}" size=3></label><button class="p" onclick="sset()">Saqlash</button></div>
  <p class="l">${LOCAL?"Mahalliy rejim: ma'lumot faqat shu brauzerda saqlanadi (backend manzili SCHOOL_API bo'sh).":"Backend ulangan."}</p>${LOCAL?'':'<button onclick="lsw(sessionStorage,\'ssTok\',null);lsw(localStorage,\'ssLocal\',null);LOCAL=false;TOK=\'\';start()">Chiqish</button>'}</div>`)}
 async function sset(){await api('setSettings',{SCHOOL:$('#s0').value.trim(),START:$('#s1').value,END:$('#s2').value,TZ:$('#s3').value,MINGAP:$('#s4').value,CLOSE_HOUR:$('#s5').value});CFG=await api('getSettings');alert('Saqlandi')}
+
+/* ---------- JONLI EFIR: kamera yuzni qanday taniyotganini ko'rish (ramkali tasvir) ---------- */
+let EFM=lsg(sessionStorage,'efMode')||'rem',EFC='';
+async function efir(){
+ if(LOCAL)return view(`<div class="card"><h2>Jonli efir</h2><p>Efir uchun backend ulangan bo'lishi kerak (SCHOOL_API).</p></div>`);
+ const w=await api('liveWatch'),cams=w.cams||[];if(!EFC||!cams.includes(EFC))EFC=cams[0]||'';
+ const lan=EFM==='lan',A=lsg(localStorage,'efAddr'),T=lsg(sessionStorage,'efTok');
+ const remote=`<div class="bar">${cams.length?cams.map(c=>`<button class="chip" data-c="${esc(c)}" style="${c===EFC?'background:var(--blue);color:#fff;border-color:var(--blue)':'background:var(--card);color:var(--ink)'};cursor:pointer;text-transform:none">${esc(c)}</button>`).join(''):'<span class="chip warn">Kamera hali ulanmagan: camera.py ishlayotganini tekshiring</span>'}</div>
+  <img id="efimg" alt="Jonli efir" style="width:100%;max-width:960px;border-radius:12px;background:#0f172a;min-height:220px;display:block">
+  <p class="sub" style="color:var(--mut);font-size:13px">Kamera tomosha qilinayotganini sezgach (10-15 soniya) ramkali kadr yubora boshlaydi, har 2 soniyada yangilanadi. Faqat sahifa ochiq turganda ishlaydi.</p>`;
+ const local=`<div class="bar"><input id="efa" placeholder="http://192.168.1.50:8081" value="${esc(A)}" style="min-width:260px"><input id="eft" type="password" placeholder="Efir tokeni" value="${esc(T)}" style="min-width:160px"><button id="efg">Ulash</button></div>
+  <div id="efgrid" class="grid"></div><p class="sub" style="color:var(--mut);font-size:13px">Manzil va token camera.py ishga tushganda logda chiqadi. Bu rejim tezroq (har soniya bir necha kadr), lekin sayt kameradagi kompyuter bilan bir tarmoqda va http:// orqali ochilgan bo'lishi kerak (brauzer https sahifada http tasvirni bloklaydi).</p>`;
+ view(`<h2>Jonli efir <small style="font-size:13px;color:#64748b">kamera yuzni qanday taniyotganini real vaqtda ko'ring</small></h2>
+  <div class="bar"><button id="efr" style="${lan?'':'font-weight:700'}">Masofaviy (hamma joydan)</button><button id="efl" style="${lan?'font-weight:700':''}">Mahalliy tarmoq (tez)</button><span class="sp"></span><span class="chip mut" id="efs">…</span></div>
+  <div class="card">${lan?local:remote}</div>
+  <div class="card"><b>Ramka ranglari:</b> <span class="chip ok">ko'k/yashil — tanildi</span> <span class="chip warn">sariq — tekshirilmoqda</span> <span class="chip bad">qizil — noma'lum</span> <span class="chip mut">kulrang — yuz kichik yoki sifatsiz</span></div>
+  <div class="card"><h2 style="font-size:15px;margin-top:0">So'nggi tanishlar</h2><div id="efev"></div></div>`);
+ $('#efr').onclick=()=>{EFM='rem';lsw(sessionStorage,'efMode','rem');efir()};
+ $('#efl').onclick=()=>{EFM='lan';lsw(sessionStorage,'efMode','lan');efir()};
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{EFC=b.dataset.c;efir()});
+ const evt=async()=>{try{const t=await api('today'),e=$('#efev');if(e)e.innerHTML=`<table><thead><tr><th>O'quvchi</th><th>Sinf</th><th>Vaqt</th><th>Holat</th></tr></thead><tbody>${t.recent.length?evRows(t.recent.slice(0,10)):'<tr><td colspan="4">Hozircha tanish yo\'q</td></tr>'}</tbody></table>`}catch(e){}};
+ evt();
+ if(lan){
+  $('#efg').onclick=async()=>{const a=$('#efa').value.trim().replace(/\/$/,''),k=$('#eft').value.trim(),st=$('#efs');lsw(localStorage,'efAddr',a);lsw(sessionStorage,'efTok',k);
+   if(location.protocol==='https:'&&a.startsWith('http:')){st.textContent="Brauzer bloklaydi: saytni http:// yoki fayldan oching, yoki Masofaviy rejimni tanlang";return}
+   try{const names=await (await fetch(`${a}/cams?t=${encodeURIComponent(k)}`)).json();st.textContent='Ulandi';
+    $('#efgrid').innerHTML=names.map((n,i)=>`<div class="card"><b>${esc(n)}</b><img src="${esc(a)}/stream/${i}?t=${encodeURIComponent(k)}" alt="${esc(n)}" style="width:100%;border-radius:10px;margin-top:8px;background:#0f172a"></div>`).join('')}
+   catch(e){st.textContent="Ulanib bo'lmadi: manzil, token yoki tarmoqni tekshiring"}};
+  timer=setInterval(evt,4000);
+ }else{
+  let n=0;const tick=async()=>{try{if(!EFC){$('#efs').textContent='Kamera yo\'q';return}
+    if(n++%10===0)await api('liveWatch');const r=await api('liveFrame',{cam:EFC}),im=$('#efimg');if(!im)return;
+    if(r.none){$('#efs').textContent='Kamera ulanmoqda… (10-15 soniya)';return}
+    im.src='data:image/jpeg;base64,'+r.jpg;$('#efs').textContent='Jonli · '+new Date(r.t).toLocaleTimeString('en-GB')}catch(e){const x=$('#efs');if(x)x.textContent=e.message}};
+  tick();timer=setInterval(()=>{tick();if(n%2===0)evt()},2000);
+ }
+}
 let LD=ymd(new Date());setInterval(()=>{const n=ymd(new Date());if(n!==LD){LD=n;if(TOK||LOCAL)go(location.hash.slice(1)||'dash')}},15000);
 start();
 </script></body></html>
